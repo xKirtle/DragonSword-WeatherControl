@@ -1,0 +1,8 @@
+*.log
+# written by the mod while playing
+settings.txt
+# native build output
+WeatherControl/native/build/
+/build/
+.vscode/
+__pycache__/

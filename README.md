@@ -3,7 +3,9 @@
 An unofficial mod for **DragonSword Awakening** (Steam, Windows) that adds weather and time-of-day controls to the
 game's ESC menu, styled like the menu's own rows.
 
-![Weather Control in the ESC menu: picking a weather and stepping the clock](media/showcase.gif)
+[![Weather Control in the ESC menu: weather and time rows below the menu's own](media/showcase.jpg)](media/showcase.mp4)
+
+[Watch the showcase video](media/showcase.mp4) (10 s, 18 MB): stepping the clock and picking a weather.
 
 Not affiliated with the game's developer or publisher. Use at your own risk.
 

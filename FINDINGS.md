@@ -100,6 +100,12 @@ Unknown: the unit of `TimeOfDay` (hours 0-24? 0-1? 0-2400?) and which of these t
   Auto Clear mod did the same with `DUWG_ButtonCommon_C` (see its `DEVELOPMENT.md`, "The UI" and "Crashes to
   avoid"). The button would open a small panel or the generic popup (`DENM_PopupPanelType` 48) with weather /
   time choices. `wcp menu` dumps the real widget tree to decide where the button goes.
+- **Opening animation** (17 Dec 2026, works): on every opening the menu animates the render transform and opacity
+  of its two columns, `Left` and `Right` (children of `CanvasPanel_5`): 177 px out (left column to the left, right
+  to the right) at opacity 0.07, to 0 px and 1 in about 0.25 s, eased out. Nothing below the columns moves. Our
+  rows copy the columns' summed translation and multiplied opacity every frame (`LoopInGameThreadAfterFrames`)
+  until they settle, about one frame behind. Don't go by `GetVisibility` in that chain: rows that are drawn
+  (`BannerGroup_`, `ButtonGroup5_`) report Collapsed.
 
 ## Probe
 

@@ -917,7 +917,7 @@ local function build(layer)
         slot:SetZOrder(100)
     end
     local function fresh()
-        return { layer = layer, actions = {}, cells = {}, items = {}, order = {}, root = new_root(),
+        return { layer = layer, canvas = canvas, actions = {}, cells = {}, items = {}, order = {}, root = new_root(),
                  new_root = new_root, place = place }
     end
     panel = fresh()
@@ -939,6 +939,132 @@ local function attached(layer)
     if not (ok and same) then return false end
     local pok, parent = pcall(function() return panel.root:GetParent() end)
     return pok and valid(parent)
+end
+
+---------------------------------------------------------------------------------------------------- opening animation
+
+-- When the menu opens, its two columns (Left and Right, CanvasPanel_5's children) fade in while sliding towards the
+-- middle: 177 px and opacity 0.07 to 0 px and 1 in about a quarter of a second, eased out, the left column from the
+-- left and the right one from the right. Rather than copy that curve, our
+-- rows follow the column beside them: every frame of the opening, each root takes the sum of the render
+-- translations and the product of the render opacities from its column's lowest row up to the canvas, whichever of
+-- those widgets the menu's animation moves.
+
+-- The chains of widgets to follow, one per column: { left = {...}, right = {...} }, each from the lowest row of menu
+-- items up to the column (the canvas's child). The right column is the one holding the Settings button.
+local function menu_columns(layer, canvas)
+    local cols, right_top = {}, nil
+    local canvas_addr = canvas:GetAddress()
+    local function add(btn)
+        local chain, w = {}, btn
+        for _ = 1, 10 do
+            local p = w:GetParent()
+            if not valid(p) then return end
+            if p:GetAddress() == canvas_addr then
+                local top = w:GetAddress()
+                -- the row: chain[#chain - 1] is the column's child that holds this button; the lowest row has the
+                -- highest index
+                local row = chain[#chain - 1] or w
+                local idx = -1
+                pcall(function() idx = w:GetChildIndex(row) end)
+                local c = cols[top]
+                if not c or idx > c.idx then cols[top] = { chain = chain, idx = idx, n = (c and c.n or 0) + 1 }
+                else c.n = c.n + 1 end
+                return top
+            end
+            w = p
+            chain[#chain + 1] = w
+        end
+    end
+    pcall(function()
+        layer.MainMenuWidgetList:ForEach(function(_, e) pcall(add, e:get()) end)
+    end)
+    pcall(function() right_top = add(layer.OptionBtn) end)
+    local out = {}
+    if right_top then out.right = cols[right_top] end
+    local best = nil   -- the left column: the other one with the most buttons
+    for top, c in pairs(cols) do
+        if top ~= right_top and (not best or c.n > best.n) then best = c end
+    end
+    if best then out.left = best end
+    return out
+end
+
+local function chain_state(col)
+    local x, y, a = 0.0, 0.0, 1.0
+    for _, w in ipairs(col.chain) do
+        local t = w.RenderTransform.Translation
+        x, y = x + t.X, y + t.Y
+        a = a * w:GetRenderOpacity()
+    end
+    return x, y, a
+end
+
+local follow_seen = false
+local function follow_menu()
+    local p = panel
+    if not (p and p.canvas and valid(p.canvas)) then return end
+    local ok, cols = pcall(menu_columns, p.layer, p.canvas)
+    if not ok then return log("opening animation: " .. tostring(cols)) end
+    -- pairs of { our root, the chain it follows }
+    local links = {}
+    if p.simple then
+        if cols.right then links[1] = { p.root, cols.right } end
+    else
+        if cols.left and p.roots and p.roots[1] then links[#links + 1] = { p.roots[1], cols.left } end
+        if cols.right and p.roots and p.roots[2] then links[#links + 1] = { p.roots[2], cols.right } end
+    end
+    if #links == 0 then return log("opening animation: menu columns not found; rows appear without it") end
+    local last, moved, still, frames, max_dx = {}, false, 0, 0, 0
+    local function step()
+        if panel ~= p or not valid(p.layer) then return true end
+        frames = frames + 1
+        local at_rest = true
+        for i, l in ipairs(links) do
+            local root, chain = l[1], l[2]
+            local x, y, a = chain_state(chain)
+            max_dx = math.max(max_dx, math.abs(x))
+            local prev = last[i]
+            if not prev or prev[1] ~= x or prev[2] ~= y or prev[3] ~= a then
+                if prev then moved = true end
+                at_rest = false
+                root:SetRenderTranslation({ X = x, Y = y })
+                root:SetRenderOpacity(a)
+                last[i] = { x, y, a }
+            end
+        end
+        still = at_rest and still + 1 or 0
+        -- done once the columns have stopped changing for 10 frames after moving (or never moved within a second),
+        -- or after 3 s whatever happens
+        if (still >= 10 and (moved or frames >= 60)) or frames >= 180 then
+            for _, l in ipairs(links) do   -- leave our rows exactly in place, whatever the last frame was
+                pcall(function() l[1]:SetRenderTranslation({ X = 0, Y = 0 }); l[1]:SetRenderOpacity(1.0) end)
+            end
+            if not follow_seen then
+                follow_seen = true
+                log(string.format("opening animation: followed %d column(s) for %d frames (moved: %s, up to %.0f px)",
+                    #links, frames, tostring(moved), max_dx))
+            end
+            return true
+        end
+    end
+    -- the first frame now, so our rows never show ahead of the menu's
+    local first_ok, first = pcall(step)
+    if not first_ok then return log("opening animation: " .. tostring(first)) end
+    if first then return end
+    local handle
+    handle = LoopInGameThreadAfterFrames(1, function()
+        local sok, done = pcall(step)
+        if not sok then
+            log("opening animation: " .. tostring(done))
+            if panel == p then   -- show our rows as they are, rather than stuck mid-fade
+                for _, l in ipairs(links) do
+                    pcall(function() l[1]:SetRenderTranslation({ X = 0, Y = 0 }); l[1]:SetRenderOpacity(1.0) end)
+                end
+            end
+        end
+        if (done or not sok) and handle then CancelDelayedAction(handle); handle = nil end
+    end)
 end
 
 ------------------------------------------------------------------------------------------------------ controller
@@ -1053,6 +1179,7 @@ RegisterHook("/Script/DSClient.DLayerPanelIngameMain:OnMenuFadeIn", function(ctx
         if not ok then panel = nil; log("could not build the panel: " .. tostring(err)) end
     end
     refresh()
+    follow_menu()
 end)
 
 local function our(ctx)

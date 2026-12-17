@@ -9,7 +9,7 @@ Not affiliated with the game's developer or publisher. Use at your own risk.
 
 ## What it does
 
-Two rows appear at the bottom of the ESC menu:
+Two rows appear at the bottom of the ESC menu, sliding and fading in with the menu's own rows when it opens:
 
 - **Weather** (bottom left): Natural, Sunny, Fog, Rain, Heavy Rain, Overcast and Dark Mood. Only one is active at a
   time: the chosen one stays gold. **Natural** hands the weather back to the game.
@@ -46,6 +46,9 @@ To check it loaded, open `DS\Binaries\Win64\ue4ss\UE4SS.log` and look for `[Weat
 Without `dlls\main.dll` the panel still works with the mouse, but without controller support, and changes made in
 the ESC menu only show once you close it.
 
+To update, close the game and extract the new release zip the same way, replacing the old files. Your saved
+choices (`settings.txt`) are kept.
+
 To uninstall, delete the `WeatherControl` folder (or `enabled.txt` in it).
 
 ## After a game update
@@ -69,6 +72,12 @@ was not found, and controller support is off; the panel itself keeps working.
 - `research/`: the disassembly helpers used along the way.
 
 How the game's weather, time and ESC menu work, with addresses: [FINDINGS.md](FINDINGS.md).
+
+## Changes
+
+- **0.2.0**: the two rows follow the ESC menu's opening animation (they slide and fade in with the menu's rows
+  instead of appearing at once). The native part is unchanged.
+- **0.1.0**: first release.
 
 ## License
 

@@ -24,8 +24,6 @@ along them, A to pick, Up to go back. Moving the mouse hands control back to it.
 The ESC menu freezes the world, so the mod updates just the sky, light and fog when you change something there. Rain
 particles only start falling once you close the menu.
 
-The game has no snow weather (only snow on the ground in some areas), so there is none here either.
-
 ## Requirements
 
 - DragonSword Awakening on Steam (Windows).

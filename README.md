@@ -36,9 +36,10 @@ The game has no snow weather (only snow on the ground in some areas), so there i
 1. **Install UE4SS** if you don't have it: download the latest 4.x release from the UE4SS GitHub page and extract it
    into the game's `DS\Binaries\Win64` folder (next to `DSClient-Win64-Shipping.exe`). In Steam: right-click the
    game, **Manage > Browse local files**, then open `DS\Binaries\Win64`.
-2. **Copy the mod into UE4SS's Mods folder**: it goes in `DS\Binaries\Win64\ue4ss\Mods\WeatherControl`, with
-   `Scripts\main.lua`, the `icons` folder, `dlls\main.dll` and an empty `enabled.txt`. From a checkout,
-   `tools\install.ps1` does this (after building the native part, see below).
+2. **Extract the [release zip](https://github.com/xKirtle/DragonSword-WeatherControl/releases/latest) into the
+   game's folder** (the one with `DS` in it). It puts the mod in `DS\Binaries\Win64\ue4ss\Mods\WeatherControl`,
+   with `Scripts\main.lua`, the `icons` folder, `dlls\main.dll` and `enabled.txt`. From a checkout,
+   `tools\install.ps1` does the same (after building the native part, see below).
 3. **Start the game** and open the ESC menu.
 
 To check it loaded, open `DS\Binaries\Win64\ue4ss\UE4SS.log` and look for `[WeatherControl native] ready` and

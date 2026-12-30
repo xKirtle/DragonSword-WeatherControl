@@ -75,6 +75,8 @@ How the game's weather, time and ESC menu work, with addresses: [FINDINGS.md](FI
 
 ## Changes
 
+- **0.2.1** reduces unnecessary UI work to address a reported FPS drop while the ESC menu or Team screen
+  stays open. The mod now collapses unused parts of the transparent buttons and refreshes each item once.
 - **0.2.0**: the two rows follow the ESC menu's opening animation (they slide and fade in with the menu's rows
   instead of appearing at once). The native part is unchanged.
 - **0.1.0**: first release.

@@ -183,6 +183,22 @@ Unknown: the unit of `TimeOfDay` (hours 0-24? 0-1? 0-2400?) and which of these t
   `SetDesiredSizeOverride(92, 92)` every time a texture is set (UE5's `UImage` has no `SetBrushSize`).
 - The picked weather's icon stays gold and its label in the hover colour.
 
+### FPS drop while idle in ESC and Team (in-game verification pending)
+
+- A player reported a drop from 90 to about 17 FPS over three minutes, recovering on return to the world.
+  Collapsing the unused parts of the ten transparent buttons reportedly kept FPS near 90 for over five minutes.
+  This points to work in the buttons' widget trees. We don't have a memory trace showing a leak.
+- The local 0.2.0 log shows one panel build and the opening animation settling after 42 frames. The animation
+  has a 180-frame limit. The two entries per item in `panel.cells` caused duplicate refreshes and unhover calls
+  on menu events. Those loops now use `panel.items`, which has one entry per item.
+- After the rows are attached, `collapse_button_art` collapses the content of each `DButton` and the siblings
+  of each widget on its path to the root. The observed path is `DButton > SizeBox_0 > Overlay_0 > SizeBox`.
+  The transparent wrapper still hides the button itself. The simple fallback uses visible buttons and skips this step.
+- To check in game, compare the same save and camera with the old and patched scripts. Leave ESC and then Team
+  idle for five minutes each. Record FPS and process private bytes at opening and once a minute, then again
+  back in the world. Repeat to check for growth across openings. Check mouse hover and clicks near the edges
+  of each item, controller selection, and Pause/Resume after reopening.
+
 ## Panel v2: icons (17 Dec 2026, untested in game)
 
 - One icon button per weather, radio style (picked = lit + accent underline, others dimmed), the weather's name

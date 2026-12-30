@@ -513,7 +513,7 @@ end
 local function refresh()
     if not panel then return end
     if panel.simple then return refresh_simple() end
-    for _, c in pairs(panel.cells) do
+    for _, c in pairs(panel.items) do   -- panel.cells has two keys per item for the click and hover hooks
         if c.weather then c.on = (c.weather == state.weather) end
         cell_content(c)
         cell_look(c)
@@ -635,6 +635,21 @@ local function stretch_button(btn)
     if not stretch_logged then
         stretch_logged = true
         log("game button layout (inner to root): " .. table.concat(chain, " < "))
+    end
+end
+
+-- Opacity alone leaves the common button's UI active. Collapse its content and the siblings
+-- along the path to its root, keeping the DButton and all its containers available for input.
+local function collapse_button_art(btn)
+    local w, keep_addr = btn.DButton, nil
+    for _ = 1, 10 do   -- same inner-to-root path as stretch_button
+        if not valid(w) then break end
+        for i = 0, w:GetChildrenCount() - 1 do
+            local child = w:GetChildAt(i)
+            if valid(child) and child:GetAddress() ~= keep_addr then child:SetVisibility(COLLAPSED) end
+        end
+        keep_addr = w:GetAddress()
+        w = w:GetParent()
     end
 end
 
@@ -823,6 +838,15 @@ local function build_menu_style(layer, canvas, tree)
     panel.place(panel.root, 0.0, -CONFIG.EDGE)
     panel.place(right, 1.0, CONFIG.EDGE)
     panel.roots = { panel.root, right }
+
+    -- Attaching the rows lets the game initialize (and reset) the buttons' contents first.
+    for _, c in pairs(panel.items) do
+        local ok, err = pcall(collapse_button_art, c.button)
+        if not ok and not panel.collapse_error then
+            panel.collapse_error = true
+            log("could not collapse button artwork: " .. tostring(err))
+        end
+    end
 end
 
 ------------------------------------------------------------------------------- the simple panel (fallback only)
@@ -1170,8 +1194,8 @@ RegisterHook("/Script/DSClient.DLayerPanelIngameMain:OnMenuFadeIn", function(ctx
     if not valid(layer) then return end
     state.target = nil   -- the clock ran since the last opening: show the real time again
     pad = nil
-    if panel and panel.cells then   -- the menu may have closed under the mouse: nothing is hovered now
-        for _, c in pairs(panel.cells) do c.hovered = false; pcall(function() c.item:OnUnHoveredButton() end) end
+    if panel and panel.items then   -- the menu may have closed under the mouse: nothing is hovered now
+        for _, c in pairs(panel.items) do c.hovered = false; pcall(function() c.item:OnUnHoveredButton() end) end
     end
     if not attached(layer) then
         panel = nil
